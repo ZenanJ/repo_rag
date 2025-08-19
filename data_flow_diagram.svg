@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1200" height="900" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      .title { font-family: Arial, sans-serif; font-size: 20px; font-weight: bold; fill: #2c3e50; }
+      .process-title { font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; fill: #ffffff; }
+      .process-text { font-family: Arial, sans-serif; font-size: 11px; fill: #ffffff; }
+      .data-text { font-family: Arial, sans-serif; font-size: 10px; fill: #2c3e50; }
+      .flow-arrow { stroke: #3498db; stroke-width: 3; fill: none; marker-end: url(#arrowhead-blue); }
+      .data-arrow { stroke: #e74c3c; stroke-width: 2; fill: none; marker-end: url(#arrowhead-red); }
+      .feedback-arrow { stroke: #f39c12; stroke-width: 2; fill: none; marker-end: url(#arrowhead-orange); stroke-dasharray: 5,5; }
+    </style>
+    <marker id="arrowhead-blue" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#3498db" />
+    </marker>
+    <marker id="arrowhead-red" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#e74c3c" />
+    </marker>
+    <marker id="arrowhead-orange" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#f39c12" />
+    </marker>
+  </defs>
+  
+  <!-- 标题 -->
+  <text x="600" y="30" text-anchor="middle" class="title">QQ频道Git搜索RAG系统数据流图</text>
+  
+  <!-- 阶段1: 数据输入 -->
+  <rect x="50" y="60" width="200" height="80" fill="#3498db" stroke="#2980b9" stroke-width="2" rx="10"/>
+  <text x="150" y="85" text-anchor="middle" class="process-title">数据输入阶段</text>
+  <text x="150" y="105" text-anchor="middle" class="process-text">Git仓库/本地代码</text>
+  <text x="150" y="120" text-anchor="middle" class="process-text">支持多种编程语言</text>
+  
+  <!-- 数据类型标注 -->
+  <ellipse cx="150" cy="160" rx="80" ry="15" fill="#ecf0f1" stroke="#bdc3c7"/>
+  <text x="150" y="165" text-anchor="middle" class="data-text">源代码文件</text>
+  
+  <!-- 阶段2: 数据加载 -->
+  <rect x="300" y="60" width="200" height="80" fill="#27ae60" stroke="#229954" stroke-width="2" rx="10"/>
+  <text x="400" y="85" text-anchor="middle" class="process-title">数据加载阶段</text>
+  <text x="400" y="105" text-anchor="middle" class="process-text">CodeRepositoryLoader</text>
+  <text x="400" y="120" text-anchor="middle" class="process-text">文件系统扫描</text>
+  
+  <ellipse cx="400" cy="160" rx="80" ry="15" fill="#ecf0f1" stroke="#bdc3c7"/>
+  <text x="400" y="165" text-anchor="middle" class="data-text">文件路径列表</text>
+  
+  <!-- 阶段3: 代码解析 -->
+  <rect x="550" y="60" width="200" height="80" fill="#e74c3c" stroke="#c0392b" stroke-width="2" rx="10"/>
+  <text x="650" y="85" text-anchor="middle" class="process-title">代码解析阶段</text>
+  <text x="650" y="105" text-anchor="middle" class="process-text">TreeSitterParser</text>
+  <text x="650" y="120" text-anchor="middle" class="process-text">并发AST解析</text>
+  
+  <ellipse cx="650" cy="160" rx="80" ry="15" fill="#ecf0f1" stroke="#bdc3c7"/>
+  <text x="650" y="165" text-anchor="middle" class="data-text">AST语法树</text>
+  
+  <!-- 阶段4: 预处理 -->
+  <rect x="800" y="60" width="200" height="80" fill="#9b59b6" stroke="#8e44ad" stroke-width="2" rx="10"/>
+  <text x="900" y="85" text-anchor="middle" class="process-title">预处理阶段</text>
+  <text x="900" y="105" text-anchor="middle" class="process-text">CodePreprocessor</text>
+  <text x="900" y="120" text-anchor="middle" class="process-text">智能代码切分</text>
+  
+  <ellipse cx="900" cy="160" rx="80" ry="15" fill="#ecf0f1" stroke="#bdc3c7"/>
+  <text x="900" y="165" text-anchor="middle" class="data-text">代码块(Chunks)</text>
+  
+  <!-- 阶段5: 索引构建 -->
+  <rect x="200" y="220" width="300" height="80" fill="#f39c12" stroke="#e67e22" stroke-width="2" rx="10"/>
+  <text x="350" y="245" text-anchor="middle" class="process-title">索引构建阶段</text>
+  <text x="350" y="265" text-anchor="middle" class="process-text">向量索引 + 关键词索引</text>
+  <text x="350" y="280" text-anchor="middle" class="process-text">CodeVectorIndex + BM25Retriever</text>
+  
+  <!-- 向量索引 -->
+  <ellipse cx="250" cy="320" rx="80" ry="15" fill="#ecf0f1" stroke="#bdc3c7"/>
+  <text x="250" y="325" text-anchor="middle" class="data-text">向量嵌入</text>
+  
+  <!-- 关键词索引 -->
+  <ellipse cx="450" cy="320" rx="80" ry="15" fill="#ecf0f1" stroke="#bdc3c7"/>
+  <text x="450" y="325" text-anchor="middle" class="data-text">倒排索引</text>
+  
+  <!-- 阶段6: 存储 -->
+  <rect x="600" y="220" width="300" height="80" fill="#34495e" stroke="#2c3e50" stroke-width="2" rx="10"/>
+  <text x="750" y="245" text-anchor="middle" class="process-title">存储阶段</text>
+  <text x="750" y="265" text-anchor="middle" class="process-text">Qdrant + ChromaDB</text>
+  <text x="750" y="280" text-anchor="middle" class="process-text">持久化向量存储</text>
+  
+  <ellipse cx="750" cy="320" rx="80" ry="15" fill="#ecf0f1" stroke="#bdc3c7"/>
+  <text x="750" y="325" text-anchor="middle" class="data-text">向量数据库</text>
+  
+  <!-- 查询阶段 -->
+  <rect x="50" y="380" width="200" height="80" fill="#1abc9c" stroke="#16a085" stroke-width="2" rx="10"/>
+  <text x="150" y="405" text-anchor="middle" class="process-title">查询输入</text>
+  <text x="150" y="425" text-anchor="middle" class="process-text">用户自然语言查询</text>
+  <text x="150" y="440" text-anchor="middle" class="process-text">代码搜索需求</text>
+  
+  <!-- 查询处理 -->
+  <rect x="300" y="380" width="200" height="80" fill="#e67e22" stroke="#d35400" stroke-width="2" rx="10"/>
+  <text x="400" y="405" text-anchor="middle" class="process-title">查询处理</text>
+  <text x="400" y="425" text-anchor="middle" class="process-text">QueryParser</text>
+  <text x="400" y="440" text-anchor="middle" class="process-text">意图识别与解析</text>
+  
+  <!-- 检索阶段 -->
+  <rect x="550" y="380" width="200" height="80" fill="#8e44ad" stroke="#7d3c98" stroke-width="2" rx="10"/>
+  <text x="650" y="405" text-anchor="middle" class="process-title">混合检索</text>
+  <text x="650" y="425" text-anchor="middle" class="process-text">EnsembleRetriever</text>
+  <text x="650" y="440" text-anchor="middle" class="process-text">向量+关键词融合</text>
+  
+  <!-- 结果排序 -->
+  <rect x="800" y="380" width="200" height="80" fill="#c0392b" stroke="#a93226" stroke-width="2" rx="10"/>
+  <text x="900" y="405" text-anchor="middle" class="process-title">结果排序</text>
+  <text x="900" y="425" text-anchor="middle" class="process-text">相关性评分</text>
+  <text x="900" y="440" text-anchor="middle" class="process-text">权重平衡算法</text>
+  
+  <!-- 检索结果 -->
+  <ellipse cx="650" cy="480" rx="100" ry="15" fill="#ecf0f1" stroke="#bdc3c7"/>
+  <text x="650" y="485" text-anchor="middle" class="data-text">相关代码片段</text>
+  
+  <!-- 生成阶段 -->
+  <rect x="200" y="520" width="300" height="80" fill="#2ecc71" stroke="#27ae60" stroke-width="2" rx="10"/>
+  <text x="350" y="545" text-anchor="middle" class="process-title">响应生成阶段</text>
+  <text x="350" y="565" text-anchor="middle" class="process-text">ResponseGenerator</text>
+  <text x="350" y="580" text-anchor="middle" class="process-text">LLM增强回答生成</text>
+  
+  <!-- 上下文整合 -->
+  <rect x="550" y="520" width="200" height="80" fill="#f1c40f" stroke="#f39c12" stroke-width="2" rx="10"/>
+  <text x="650" y="545" text-anchor="middle" class="process-title">上下文整合</text>
+  <text x="650" y="565" text-anchor="middle" class="process-text">代码片段组合</text>
+  <text x="650" y="580" text-anchor="middle" class="process-text">上下文补充</text>
+  
+  <!-- 最终输出 -->
+  <rect x="400" y="640" width="300" height="80" fill="#e91e63" stroke="#c2185b" stroke-width="2" rx="10"/>
+  <text x="550" y="665" text-anchor="middle" class="process-title">最终输出</text>
+  <text x="550" y="685" text-anchor="middle" class="process-text">格式化的代码解答</text>
+  <text x="550" y="700" text-anchor="middle" class="process-text">Markdown + 代码高亮</text>
+  
+  <!-- 反馈循环 -->
+  <rect x="800" y="640" width="200" height="80" fill="#95a5a6" stroke="#7f8c8d" stroke-width="2" rx="10"/>
+  <text x="900" y="665" text-anchor="middle" class="process-title">反馈优化</text>
+  <text x="900" y="685" text-anchor="middle" class="process-text">用户反馈收集</text>
+  <text x="900" y="700" text-anchor="middle" class="process-text">模型持续优化</text>
+  
+  <!-- 数据流箭头 - 主流程 -->
+  <line x1="250" y1="100" x2="300" y2="100" class="flow-arrow"/>
+  <line x1="500" y1="100" x2="550" y2="100" class="flow-arrow"/>
+  <line x1="750" y1="100" x2="800" y2="100" class="flow-arrow"/>
+  
+  <!-- 从预处理到索引构建 -->
+  <line x1="900" y1="140" x2="900" y2="180" class="flow-arrow"/>
+  <line x1="900" y1="180" x2="500" y2="220" class="flow-arrow"/>
+  
+  <!-- 从索引构建到存储 -->
+  <line x1="500" y1="260" x2="600" y2="260" class="flow-arrow"/>
+  
+  <!-- 查询流程 -->
+  <line x1="250" y1="420" x2="300" y2="420" class="flow-arrow"/>
+  <line x1="500" y1="420" x2="550" y2="420" class="flow-arrow"/>
+  <line x1="750" y1="420" x2="800" y2="420" class="flow-arrow"/>
+  
+  <!-- 从存储到检索 -->
+  <line x1="750" y1="300" x2="750" y2="340" class="data-arrow"/>
+  <line x1="750" y1="340" x2="650" y2="380" class="data-arrow"/>
+  
+  <!-- 从检索到生成 -->
+  <line x1="650" y1="460" x2="650" y2="500" class="flow-arrow"/>
+  <line x1="600" y1="520" x2="550" y2="520" class="flow-arrow"/>
+  <line x1="500" y1="560" x2="450" y2="600" class="flow-arrow"/>
+  <line x1="450" y1="600" x2="450" y2="640" class="flow-arrow"/>
+  
+  <!-- 反馈循环 -->
+  <line x1="700" y1="680" x2="800" y2="680" class="feedback-arrow"/>
+  <line x1="900" y1="640" x2="900" y2="500" class="feedback-arrow"/>
+  <line x1="900" y1="500" x2="750" y2="300" class="feedback-arrow"/>
+  
+  <!-- 进度条标识 -->
+  <rect x="50" y="800" width="300" height="60" fill="#ecf0f1" stroke="#bdc3c7" stroke-width="2" rx="5"/>
+  <text x="200" y="820" text-anchor="middle" class="process-title" fill="#2c3e50">性能优化特性</text>
+  <text x="70" y="840" class="data-text">• 并发处理: 多线程代码解析</text>
+  <text x="70" y="855" class="data-text">• 进度显示: tqdm实时进度条</text>
+  
+  <!-- 技术栈标识 -->
+  <rect x="400" y="800" width="300" height="60" fill="#ecf0f1" stroke="#bdc3c7" stroke-width="2" rx="5"/>
+  <text x="550" y="820" text-anchor="middle" class="process-title" fill="#2c3e50">核心技术组件</text>
+  <text x="420" y="840" class="data-text">• LangChain + LlamaIndex (RAG框架)</text>
+  <text x="420" y="855" class="data-text">• Tree-sitter (多语言代码解析)</text>
+  
+  <!-- 数据类型标识 -->
+  <rect x="750" y="800" width="300" height="60" fill="#ecf0f1" stroke="#bdc3c7" stroke-width="2" rx="5"/>
+  <text x="900" y="820" text-anchor="middle" class="process-title" fill="#2c3e50">数据流类型</text>
+  <line x1="770" y1="835" x2="790" y2="835" class="flow-arrow"/>
+  <text x="800" y="840" class="data-text">主要数据流</text>
+  <line x1="770" y1="850" x2="790" y2="850" class="data-arrow"/>
+  <text x="800" y="855" class="data-text">数据传输</text>
+</svg>

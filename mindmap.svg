@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1400" height="1000" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      .central-node { font-family: Arial, sans-serif; font-size: 18px; font-weight: bold; fill: #ffffff; }
+      .main-branch { font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; fill: #ffffff; }
+      .sub-branch { font-family: Arial, sans-serif; font-size: 12px; fill: #2c3e50; }
+      .detail-text { font-family: Arial, sans-serif; font-size: 10px; fill: #7f8c8d; }
+      .branch-line { stroke-width: 3; fill: none; }
+      .sub-line { stroke-width: 2; fill: none; }
+      .detail-line { stroke-width: 1; fill: none; }
+    </style>
+  </defs>
+  
+  <!-- 中心节点 -->
+  <ellipse cx="700" cy="500" rx="120" ry="40" fill="#2c3e50" stroke="#34495e" stroke-width="3"/>
+  <text x="700" y="510" text-anchor="middle" class="central-node">QQ频道Git搜索</text>
+  <text x="700" y="525" text-anchor="middle" class="central-node">RAG系统</text>
+  
+  <!-- 主分支1: 数据处理 -->
+  <line x1="580" y1="500" x2="200" y2="200" stroke="#e74c3c" class="branch-line"/>
+  <ellipse cx="200" cy="200" rx="80" ry="25" fill="#e74c3c" stroke="#c0392b" stroke-width="2"/>
+  <text x="200" y="207" text-anchor="middle" class="main-branch">数据处理</text>
+  
+  <!-- 数据处理子分支 -->
+  <line x1="200" y1="175" x2="100" y2="100" stroke="#e74c3c" class="sub-line"/>
+  <rect x="50" y="85" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="100" y="102" text-anchor="middle" class="sub-branch">数据加载</text>
+  <text x="100" y="112" text-anchor="middle" class="detail-text">CodeRepositoryLoader</text>
+  
+  <line x1="200" y1="175" x2="300" y2="100" stroke="#e74c3c" class="sub-line"/>
+  <rect x="250" y="85" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="300" y="102" text-anchor="middle" class="sub-branch">代码解析</text>
+  <text x="300" y="112" text-anchor="middle" class="detail-text">TreeSitterParser</text>
+  
+  <line x1="200" y1="225" x2="100" y2="300" stroke="#e74c3c" class="sub-line"/>
+  <rect x="50" y="285" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="100" y="302" text-anchor="middle" class="sub-branch">预处理</text>
+  <text x="100" y="312" text-anchor="middle" class="detail-text">CodePreprocessor</text>
+  
+  <line x1="200" y1="225" x2="300" y2="300" stroke="#e74c3c" class="sub-line"/>
+  <rect x="250" y="285" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="300" y="302" text-anchor="middle" class="sub-branch">并发处理</text>
+  <text x="300" y="312" text-anchor="middle" class="detail-text">ThreadPoolExecutor</text>
+  
+  <!-- 主分支2: 索引构建 -->
+  <line x1="700" y1="460" x2="700" y2="200" stroke="#3498db" class="branch-line"/>
+  <ellipse cx="700" cy="200" rx="80" ry="25" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+  <text x="700" y="207" text-anchor="middle" class="main-branch">索引构建</text>
+  
+  <!-- 索引构建子分支 -->
+  <line x1="700" y1="175" x2="600" y2="100" stroke="#3498db" class="sub-line"/>
+  <rect x="550" y="85" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="600" y="102" text-anchor="middle" class="sub-branch">向量索引</text>
+  <text x="600" y="112" text-anchor="middle" class="detail-text">CodeVectorIndex</text>
+  
+  <line x1="700" y1="175" x2="800" y2="100" stroke="#3498db" class="sub-line"/>
+  <rect x="750" y="85" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="800" y="102" text-anchor="middle" class="sub-branch">关键词索引</text>
+  <text x="800" y="112" text-anchor="middle" class="detail-text">BM25Retriever</text>
+  
+  <line x1="700" y1="225" x2="600" y2="300" stroke="#3498db" class="sub-line"/>
+  <rect x="550" y="285" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="600" y="302" text-anchor="middle" class="sub-branch">混合检索</text>
+  <text x="600" y="312" text-anchor="middle" class="detail-text">EnsembleRetriever</text>
+  
+  <line x1="700" y1="225" x2="800" y2="300" stroke="#3498db" class="sub-line"/>
+  <rect x="750" y="285" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="800" y="302" text-anchor="middle" class="sub-branch">进度显示</text>
+  <text x="800" y="312" text-anchor="middle" class="detail-text">tqdm进度条</text>
+  
+  <!-- 主分支3: 搜索引擎 -->
+  <line x1="820" y1="500" x2="1200" y2="200" stroke="#27ae60" class="branch-line"/>
+  <ellipse cx="1200" cy="200" rx="80" ry="25" fill="#27ae60" stroke="#229954" stroke-width="2"/>
+  <text x="1200" y="207" text-anchor="middle" class="main-branch">搜索引擎</text>
+  
+  <!-- 搜索引擎子分支 -->
+  <line x1="1200" y1="175" x2="1100" y2="100" stroke="#27ae60" class="sub-line"/>
+  <rect x="1050" y="85" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="1100" y="102" text-anchor="middle" class="sub-branch">向量搜索</text>
+  <text x="1100" y="112" text-anchor="middle" class="detail-text">语义相似度</text>
+  
+  <line x1="1200" y1="175" x2="1300" y2="100" stroke="#27ae60" class="sub-line"/>
+  <rect x="1250" y="85" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="1300" y="102" text-anchor="middle" class="sub-branch">关键词搜索</text>
+  <text x="1300" y="112" text-anchor="middle" class="detail-text">精确匹配</text>
+  
+  <line x1="1200" y1="225" x2="1100" y2="300" stroke="#27ae60" class="sub-line"/>
+  <rect x="1050" y="285" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="1100" y="302" text-anchor="middle" class="sub-branch">结果融合</text>
+  <text x="1100" y="312" text-anchor="middle" class="detail-text">权重平衡</text>
+  
+  <line x1="1200" y1="225" x2="1300" y2="300" stroke="#27ae60" class="sub-line"/>
+  <rect x="1250" y="285" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="1300" y="302" text-anchor="middle" class="sub-branch">查询解析</text>
+  <text x="1300" y="312" text-anchor="middle" class="detail-text">意图识别</text>
+  
+  <!-- 主分支4: 响应生成 -->
+  <line x1="820" y1="500" x2="1200" y2="800" stroke="#f39c12" class="branch-line"/>
+  <ellipse cx="1200" cy="800" rx="80" ry="25" fill="#f39c12" stroke="#e67e22" stroke-width="2"/>
+  <text x="1200" y="807" text-anchor="middle" class="main-branch">响应生成</text>
+  
+  <!-- 响应生成子分支 -->
+  <line x1="1200" y1="825" x2="1100" y2="900" stroke="#f39c12" class="sub-line"/>
+  <rect x="1050" y="885" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="1100" y="902" text-anchor="middle" class="sub-branch">LLM增强</text>
+  <text x="1100" y="912" text-anchor="middle" class="detail-text">OpenAI GPT</text>
+  
+  <line x1="1200" y1="825" x2="1300" y2="900" stroke="#f39c12" class="sub-line"/>
+  <rect x="1250" y="885" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="1300" y="902" text-anchor="middle" class="sub-branch">上下文整合</text>
+  <text x="1300" y="912" text-anchor="middle" class="detail-text">代码片段组合</text>
+  
+  <line x1="1200" y1="775" x2="1100" y2="700" stroke="#f39c12" class="sub-line"/>
+  <rect x="1050" y="685" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="1100" y="702" text-anchor="middle" class="sub-branch">格式化输出</text>
+  <text x="1100" y="712" text-anchor="middle" class="detail-text">Markdown渲染</text>
+  
+  <line x1="1200" y1="775" x2="1300" y2="700" stroke="#f39c12" class="sub-line"/>
+  <rect x="1250" y="685" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="1300" y="702" text-anchor="middle" class="sub-branch">多轮对话</text>
+  <text x="1300" y="712" text-anchor="middle" class="detail-text">上下文记忆</text>
+  
+  <!-- 主分支5: Git集成 -->
+  <line x1="580" y1="500" x2="200" y2="800" stroke="#9b59b6" class="branch-line"/>
+  <ellipse cx="200" cy="800" rx="80" ry="25" fill="#9b59b6" stroke="#8e44ad" stroke-width="2"/>
+  <text x="200" y="807" text-anchor="middle" class="main-branch">Git集成</text>
+  
+  <!-- Git集成子分支 -->
+  <line x1="200" y1="825" x2="100" y2="900" stroke="#9b59b6" class="sub-line"/>
+  <rect x="50" y="885" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="100" y="902" text-anchor="middle" class="sub-branch">仓库管理</text>
+  <text x="100" y="912" text-anchor="middle" class="detail-text">克隆与更新</text>
+  
+  <line x1="200" y1="825" x2="300" y2="900" stroke="#9b59b6" class="sub-line"/>
+  <rect x="250" y="885" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="300" y="902" text-anchor="middle" class="sub-branch">增量更新</text>
+  <text x="300" y="912" text-anchor="middle" class="detail-text">差异检测</text>
+  
+  <line x1="200" y1="775" x2="100" y2="700" stroke="#9b59b6" class="sub-line"/>
+  <rect x="50" y="685" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="100" y="702" text-anchor="middle" class="sub-branch">Webhook支持</text>
+  <text x="100" y="712" text-anchor="middle" class="detail-text">自动触发</text>
+  
+  <line x1="200" y1="775" x2="300" y2="700" stroke="#9b59b6" class="sub-line"/>
+  <rect x="250" y="685" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="300" y="702" text-anchor="middle" class="sub-branch">微服务检测</text>
+  <text x="300" y="712" text-anchor="middle" class="detail-text">Pipeline分析</text>
+  
+  <!-- 主分支6: 存储系统 -->
+  <line x1="700" y1="540" x2="700" y2="800" stroke="#e67e22" class="branch-line"/>
+  <ellipse cx="700" cy="800" rx="80" ry="25" fill="#e67e22" stroke="#d35400" stroke-width="2"/>
+  <text x="700" y="807" text-anchor="middle" class="main-branch">存储系统</text>
+  
+  <!-- 存储系统子分支 -->
+  <line x1="700" y1="825" x2="600" y2="900" stroke="#e67e22" class="sub-line"/>
+  <rect x="550" y="885" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="600" y="902" text-anchor="middle" class="sub-branch">向量数据库</text>
+  <text x="600" y="912" text-anchor="middle" class="detail-text">Qdrant/ChromaDB</text>
+  
+  <line x1="700" y1="825" x2="800" y2="900" stroke="#e67e22" class="sub-line"/>
+  <rect x="750" y="885" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="800" y="902" text-anchor="middle" class="sub-branch">缓存系统</text>
+  <text x="800" y="912" text-anchor="middle" class="detail-text">Redis缓存</text>
+  
+  <line x1="700" y1="775" x2="600" y2="700" stroke="#e67e22" class="sub-line"/>
+  <rect x="550" y="685" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="600" y="702" text-anchor="middle" class="sub-branch">配置管理</text>
+  <text x="600" y="712" text-anchor="middle" class="detail-text">YAML配置</text>
+  
+  <line x1="700" y1="775" x2="800" y2="700" stroke="#e67e22" class="sub-line"/>
+  <rect x="750" y="685" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="800" y="702" text-anchor="middle" class="sub-branch">持久化存储</text>
+  <text x="800" y="712" text-anchor="middle" class="detail-text">文件系统</text>
+  
+  <!-- 主分支7: 用户接口 -->
+  <line x1="580" y1="460" x2="200" y2="400" stroke="#1abc9c" class="branch-line"/>
+  <ellipse cx="200" cy="400" rx="80" ry="25" fill="#1abc9c" stroke="#16a085" stroke-width="2"/>
+  <text x="200" y="407" text-anchor="middle" class="main-branch">用户接口</text>
+  
+  <!-- 用户接口子分支 -->
+  <line x1="200" y1="375" x2="100" y2="350" stroke="#1abc9c" class="sub-line"/>
+  <rect x="50" y="335" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="100" y="352" text-anchor="middle" class="sub-branch">Web API</text>
+  <text x="100" y="362" text-anchor="middle" class="detail-text">RESTful接口</text>
+  
+  <line x1="200" y1="375" x2="300" y2="350" stroke="#1abc9c" class="sub-line"/>
+  <rect x="250" y="335" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="300" y="352" text-anchor="middle" class="sub-branch">CLI工具</text>
+  <text x="300" y="362" text-anchor="middle" class="detail-text">命令行界面</text>
+  
+  <line x1="200" y1="425" x2="100" y2="450" stroke="#1abc9c" class="sub-line"/>
+  <rect x="50" y="435" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="100" y="452" text-anchor="middle" class="sub-branch">Webhook服务</text>
+  <text x="100" y="462" text-anchor="middle" class="detail-text">Flask服务器</text>
+  
+  <line x1="200" y1="425" x2="300" y2="450" stroke="#1abc9c" class="sub-line"/>
+  <rect x="250" y="435" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="300" y="452" text-anchor="middle" class="sub-branch">查询解析</text>
+  <text x="300" y="462" text-anchor="middle" class="detail-text">自然语言处理</text>
+  
+  <!-- 主分支8: 性能优化 -->
+  <line x1="820" y1="460" x2="1200" y2="400" stroke="#e91e63" class="branch-line"/>
+  <ellipse cx="1200" cy="400" rx="80" ry="25" fill="#e91e63" stroke="#c2185b" stroke-width="2"/>
+  <text x="1200" y="407" text-anchor="middle" class="main-branch">性能优化</text>
+  
+  <!-- 性能优化子分支 -->
+  <line x1="1200" y1="375" x2="1100" y2="350" stroke="#e91e63" class="sub-line"/>
+  <rect x="1050" y="335" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="1100" y="352" text-anchor="middle" class="sub-branch">并发处理</text>
+  <text x="1100" y="362" text-anchor="middle" class="detail-text">多线程解析</text>
+  
+  <line x1="1200" y1="375" x2="1300" y2="350" stroke="#e91e63" class="sub-line"/>
+  <rect x="1250" y="335" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="1300" y="352" text-anchor="middle" class="sub-branch">批量处理</text>
+  <text x="1300" y="362" text-anchor="middle" class="detail-text">批量索引构建</text>
+  
+  <line x1="1200" y1="425" x2="1100" y2="450" stroke="#e91e63" class="sub-line"/>
+  <rect x="1050" y="435" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="1100" y="452" text-anchor="middle" class="sub-branch">进度监控</text>
+  <text x="1100" y="462" text-anchor="middle" class="detail-text">实时进度条</text>
+  
+  <line x1="1200" y1="425" x2="1300" y2="450" stroke="#e91e63" class="sub-line"/>
+  <rect x="1250" y="435" width="100" height="30" fill="#ecf0f1" stroke="#bdc3c7" rx="5"/>
+  <text x="1300" y="452" text-anchor="middle" class="sub-branch">缓存策略</text>
+  <text x="1300" y="462" text-anchor="middle" class="detail-text">查询结果缓存</text>
+  
+  <!-- 技术栈标注 -->
+  <rect x="50" y="50" width="300" height="120" fill="#ecf0f1" stroke="#bdc3c7" stroke-width="2" rx="5"/>
+  <text x="200" y="70" text-anchor="middle" class="main-branch" fill="#2c3e50">核心技术栈</text>
+  <text x="70" y="90" class="sub-branch">• Python 3.11+</text>
+  <text x="70" y="105" class="sub-branch">• LangChain & LlamaIndex</text>
+  <text x="70" y="120" class="sub-branch">• Tree-sitter (多语言解析)</text>
+  <text x="70" y="135" class="sub-branch">• Qdrant (向量数据库)</text>
+  <text x="70" y="150" class="sub-branch">• OpenAI GPT (LLM)</text>
+  <text x="70" y="165" class="sub-branch">• Flask (Web服务)</text>
+  
+  <!-- 特性标注 -->
+  <rect x="1050" y="50" width="300" height="120" fill="#ecf0f1" stroke="#bdc3c7" stroke-width="2" rx="5"/>
+  <text x="1200" y="70" text-anchor="middle" class="main-branch" fill="#2c3e50">核心特性</text>
+  <text x="1070" y="90" class="sub-branch">• 多语言代码支持</text>
+  <text x="1070" y="105" class="sub-branch">• 混合检索(向量+关键词)</text>
+  <text x="1070" y="120" class="sub-branch">• 增量更新机制</text>
+  <text x="1070" y="135" class="sub-branch">• 微服务架构检测</text>
+  <text x="1070" y="150" class="sub-branch">• Git集成与Webhook</text>
+  <text x="1070" y="165" class="sub-branch">• 并发处理与进度显示</text>
+</svg>
