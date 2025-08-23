@@ -100,7 +100,7 @@ class CodePreprocessor:
         return content
     
     def chunk_code_nodes(self, nodes: List[CodeNode], show_progress: bool = True) -> List[CodeChunk]:
-        """将代码节点切分为块，带进度条显示"""
+        """将代码节点切分为块，优化颗粒度策略"""
         chunks = []
         
         # 创建进度条
@@ -113,12 +113,15 @@ class CodePreprocessor:
             # 计算token数量
             token_count = len(self.encoding.encode(cleaned_content))
             
-            if token_count <= config.max_tokens_per_chunk:
-                # 单个节点作为一个块
+            # 优化分块策略：提高token阈值，减少过度切分
+            max_tokens = config.max_tokens_per_chunk * 2  # 增大颗粒度
+            
+            if token_count <= max_tokens or node.node_type in ['function_declaration', 'method_declaration', 'class_declaration']:
+                # 对于函数、方法、类，尽量保持完整性，即使稍微超过token限制
                 chunk = self._create_chunk_from_node(node, cleaned_content, token_count)
                 chunks.append(chunk)
             else:
-                # 大节点需要进一步切分
+                # 只有非常大的节点才进行切分
                 sub_chunks = self._split_large_node(node, cleaned_content)
                 chunks.extend(sub_chunks)
             
@@ -158,27 +161,9 @@ class CodePreprocessor:
         )
     
     def _enhance_content(self, node: CodeNode, content: str) -> str:
-        """增强代码内容，添加上下文信息"""
-        enhanced_parts = []
-        
-        # 添加文件路径信息
-        enhanced_parts.append(f"# File: {node.file_path}")
-        
-        # 添加父级上下文
-        if node.parent_context:
-            enhanced_parts.append(f"# Class: {node.parent_context}")
-        
-        # 添加函数/类签名
-        enhanced_parts.append(f"# {node.node_type.replace('_', ' ').title()}: {node.name}")
-        
-        # 添加文档字符串
-        if node.docstring:
-            enhanced_parts.append(f"# Description: {node.docstring}")
-        
-        enhanced_parts.append("")
-        enhanced_parts.append(content)
-        
-        return "\n".join(enhanced_parts)
+        """返回原始代码内容，不添加重复的元数据信息"""
+        # 直接返回原始代码内容，元数据信息已经存储在metadata中
+        return content.strip()
     
     def _split_large_node(self, node: CodeNode, content: str) -> List[CodeChunk]:
         """切分大型代码节点"""

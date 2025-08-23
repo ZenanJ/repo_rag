@@ -5,11 +5,14 @@ from dataclasses import dataclass
 from tqdm import tqdm
 
 from langchain.schema import Document
-from langchain.retrievers import BM25Retriever
+from langchain_community.retrievers import BM25Retriever
 from langchain.retrievers.ensemble import EnsembleRetriever
 from langchain.vectorstores.base import VectorStore
-from langchain.embeddings.openai import OpenAIEmbeddings
+from langchain_community.embeddings import OpenAIEmbeddings
 from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain.schema.retriever import BaseRetriever
+from langchain.callbacks.manager import CallbackManagerForRetrieverRun
+from pydantic import Field
 
 from app.config import config
 from app.indexing.vector_index import CodeVectorIndex
@@ -17,6 +20,35 @@ from app.data.preprocessor import CodeChunk
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
+
+class LlamaIndexRetrieverWrapper(BaseRetriever):
+    """LlamaIndex检索器的LangChain包装器"""
+    
+    llamaindex_retriever: Any = Field(description="LlamaIndex检索器")
+    
+    def __init__(self, llamaindex_retriever, **kwargs):
+        super().__init__(llamaindex_retriever=llamaindex_retriever, **kwargs)
+    
+    class Config:
+        arbitrary_types_allowed = True
+    
+    def _get_relevant_documents(
+        self, query: str, *, run_manager: CallbackManagerForRetrieverRun
+    ) -> List[Document]:
+        """获取相关文档"""
+        # 使用LlamaIndex检索器检索
+        nodes = self.llamaindex_retriever.retrieve(query)
+        
+        # 转换为LangChain Document格式
+        documents = []
+        for node in nodes:
+            doc = Document(
+                page_content=node.text,
+                metadata=node.metadata or {}
+            )
+            documents.append(doc)
+        
+        return documents
 
 @dataclass
 class SearchResult:
@@ -36,6 +68,44 @@ class CodeSearchEngine:
         self.ensemble_retriever = None
         self.documents = []  # 存储所有文档用于关键词检索
         
+        # 尝试加载已存在的索引
+        self._try_load_existing_index()
+    
+    def _try_load_existing_index(self):
+        """尝试加载已存在的索引"""
+        try:
+            # 尝试加载向量索引
+            loaded_index = self.vector_index.load_index()
+            if loaded_index:
+                logger.info("Successfully loaded existing vector index")
+                # 如果成功加载了向量索引，尝试重建其他组件
+                self._try_rebuild_components_from_vector_store()
+            else:
+                logger.info("No existing vector index found")
+        except Exception as e:
+            logger.warning(f"Failed to load existing index: {e}")
+    
+    def _try_rebuild_components_from_vector_store(self):
+        """从向量存储重建其他组件"""
+        try:
+            if not self.vector_index.index:
+                return
+            
+            # 从向量存储获取所有文档来重建关键词索引
+            # 注意：这是一个简化的实现，实际可能需要更复杂的逻辑
+            logger.info("Attempting to rebuild keyword index from vector store")
+            
+            # 获取向量存储中的文档数量
+            stats = self.vector_index.get_stats()
+            if stats.get('point_count', 0) > 0:
+                logger.info(f"Found {stats.get('point_count', 0)} documents in vector store")
+                # 这里我们暂时不重建关键词索引，因为需要原始文档内容
+                # 用户需要重新构建完整索引来获得完整功能
+                logger.warning("Keyword and ensemble retrievers not available. Run --build to rebuild complete index.")
+            
+        except Exception as e:
+            logger.warning(f"Failed to rebuild components from vector store: {e}")
+        
     def build_index(self, chunks: List[CodeChunk]):
         """构建搜索索引"""
         logger.info("Building search indexes...")
@@ -50,6 +120,30 @@ class CodeSearchEngine:
         self._build_ensemble_retriever()
         
         logger.info("Search indexes built successfully")
+    
+    def add_chunks_streaming(self, chunks: List[CodeChunk]):
+        """流式添加代码块到向量索引"""
+        self.vector_index.add_chunks_streaming(chunks)
+        # 更新文档列表用于关键词检索
+        self.documents.extend(self.vector_index._chunks_to_documents(chunks))
+    
+    def finalize_index(self):
+        """完成索引构建的最后步骤"""
+        logger.info("Finalizing search indexes...")
+        
+        # 构建关键词索引（基于已收集的文档）
+        if self.documents:
+            logger.info("Building keyword index from collected documents...")
+            self.keyword_retriever = BM25Retriever.from_documents(
+                self.documents,
+                k=config.top_k
+            )
+            logger.info(f"Built keyword index with {len(self.documents)} documents")
+        
+        # 构建混合检索器
+        self._build_ensemble_retriever()
+        
+        logger.info("Search indexes finalized successfully")
     
     def _build_keyword_index(self, chunks: List[CodeChunk]):
         """构建关键词索引"""
@@ -83,10 +177,11 @@ class CodeSearchEngine:
             logger.warning("Cannot build ensemble retriever: missing indexes")
             return
         
-        # 创建向量检索器
-        vector_retriever = self.vector_index.index.as_retriever(
+        # 创建向量检索器并包装
+        llamaindex_retriever = self.vector_index.index.as_retriever(
             similarity_top_k=config.top_k
         )
+        vector_retriever = LlamaIndexRetrieverWrapper(llamaindex_retriever)
         
         # 创建混合检索器
         self.ensemble_retriever = EnsembleRetriever(
@@ -161,8 +256,8 @@ class CodeSearchEngine:
     def _hybrid_search(self, query: str, top_k: int) -> List[SearchResult]:
         """混合搜索"""
         if not self.ensemble_retriever:
-            logger.error("Ensemble retriever not initialized")
-            return []
+            logger.warning("Ensemble retriever not initialized, falling back to vector search")
+            return self._vector_search(query, top_k)
         
         # 执行混合检索
         docs = self.ensemble_retriever.get_relevant_documents(query)

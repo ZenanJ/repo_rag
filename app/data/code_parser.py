@@ -11,6 +11,7 @@ import yaml
 from tqdm import tqdm
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import threading
+import re
 
 @dataclass
 class CodeNode:
@@ -24,6 +25,19 @@ class CodeNode:
     language: str
     parent_context: Optional[str] = None
     docstring: Optional[str] = None
+    # 层级关系信息
+    class_name: Optional[str] = None  # 所属类名
+    module_name: Optional[str] = None  # 所属模块名
+    microservice_name: Optional[str] = None  # 所属微服务名
+    # 方法调用关系
+    called_methods: List[str] = None  # 调用的方法列表
+    called_by_methods: List[str] = None  # 被调用的方法列表
+    
+    def __post_init__(self):
+        if self.called_methods is None:
+            self.called_methods = []
+        if self.called_by_methods is None:
+            self.called_by_methods = []
 
 class TreeSitterParser:
     """基于Tree-sitter的多语言代码解析器"""
@@ -197,6 +211,13 @@ class TreeSitterParser:
                 # 提取父级上下文
                 parent_context = self._extract_parent_context(node, content)
                 
+                # 提取层级关系信息
+                class_name = self._extract_class_name(node, content, language)
+                module_name = self._extract_module_name(file_path)
+                
+                # 提取方法调用关系
+                called_methods = self._extract_method_calls(node, content, language)
+                
                 code_node = CodeNode(
                     node_type=node.type,
                     name=name,
@@ -206,7 +227,10 @@ class TreeSitterParser:
                     file_path=file_path,
                     language=language,
                     parent_context=parent_context,
-                    docstring=docstring
+                    docstring=docstring,
+                    class_name=class_name,
+                    module_name=module_name,
+                    called_methods=called_methods
                 )
                 nodes.append(code_node)
         
@@ -259,6 +283,68 @@ class TreeSitterParser:
                     return content[name_node.start_byte:name_node.end_byte]
             parent = parent.parent
         return None
+    
+    def _extract_class_name(self, node, content: str, language: str) -> Optional[str]:
+        """提取所属类名"""
+        parent = node.parent
+        while parent:
+            if parent.type in ['class_definition', 'class_declaration', 'interface_declaration']:
+                name_node = parent.child_by_field_name('name')
+                if name_node:
+                    return content[name_node.start_byte:name_node.end_byte]
+            parent = parent.parent
+        return None
+    
+    def _extract_module_name(self, file_path: str) -> str:
+        """从文件路径提取模块名"""
+        import os
+        return os.path.splitext(os.path.basename(file_path))[0]
+    
+    def _extract_method_calls(self, node, content: str, language: str) -> List[str]:
+        """提取方法调用关系"""
+        called_methods = []
+        
+        def traverse_node(n):
+            # 根据不同语言提取方法调用
+            if language == 'python':
+                if n.type == 'call':
+                    # 提取函数调用
+                    func_node = n.child_by_field_name('function')
+                    if func_node:
+                        if func_node.type == 'identifier':
+                            method_name = content[func_node.start_byte:func_node.end_byte]
+                            called_methods.append(method_name)
+                        elif func_node.type == 'attribute':
+                            # 处理 obj.method() 形式的调用
+                            attr_node = func_node.child_by_field_name('attribute')
+                            if attr_node:
+                                method_name = content[attr_node.start_byte:attr_node.end_byte]
+                                called_methods.append(method_name)
+            elif language in ['javascript', 'typescript']:
+                if n.type == 'call_expression':
+                    func_node = n.child_by_field_name('function')
+                    if func_node:
+                        if func_node.type == 'identifier':
+                            method_name = content[func_node.start_byte:func_node.end_byte]
+                            called_methods.append(method_name)
+                        elif func_node.type == 'member_expression':
+                            prop_node = func_node.child_by_field_name('property')
+                            if prop_node:
+                                method_name = content[prop_node.start_byte:prop_node.end_byte]
+                                called_methods.append(method_name)
+            elif language == 'java':
+                if n.type == 'method_invocation':
+                    name_node = n.child_by_field_name('name')
+                    if name_node:
+                        method_name = content[name_node.start_byte:name_node.end_byte]
+                        called_methods.append(method_name)
+            
+            # 递归遍历子节点
+            for child in n.children:
+                traverse_node(child)
+        
+        traverse_node(node)
+        return list(set(called_methods))  # 去重
 
 def extract_server_name_from_yaml(yaml_file):
     """从 YAML 文件中提取 server 名称"""

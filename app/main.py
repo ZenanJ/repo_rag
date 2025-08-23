@@ -11,6 +11,9 @@ from dotenv import load_dotenv
 env_path = os.path.join(os.path.dirname(__file__), "..", ".env")
 load_dotenv(dotenv_path=env_path)
 
+# 添加项目根目录到Python路径
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+
 from app.config import config
 from app.data.data_loader import CodeRepositoryLoader
 from app.data.code_parser import TreeSitterParser
@@ -20,6 +23,7 @@ from app.indexing.vector_index import CodeVectorIndex
 from app.search.vector_search import CodeSearchEngine
 from app.generation.response_generator import ResponseGenerator
 from app.utils.logger import get_logger
+from app.agent.agent_api import AgentCLI, add_agent_arguments
 
 logger = get_logger(__name__)
 
@@ -68,11 +72,53 @@ class CodeRAGSystem:
         self.search_engine = CodeSearchEngine()
         self.response_generator = ResponseGenerator()
         
+        # 初始化智能代理（延迟初始化）
+        self.agent_cli = None
+        
         logger.info(f"RAG系统初始化完成: {self.repo_path}")
         if self.microservices:
             logger.info(f"检测到 {len(self.microservices)} 个微服务: {list(self.microservices.keys())}")
     
-    def build_knowledge_base(self, force_rebuild: bool = False, max_workers: int = None) -> Dict[str, Any]:
+    def _identify_microservice(self, file_path: str, relative_path: str) -> str:
+        """基于pipeline.yaml文件识别微服务名称"""
+        # 如果已经检测到微服务，尝试匹配
+        for service_name, service_info in self.microservices.items():
+            service_path = service_info['path']
+            if file_path.startswith(service_path):
+                return service_name
+        
+        # 基于pipeline.yaml文件识别微服务
+        # 向上查找目录，寻找pipeline.yaml文件
+        current_dir = os.path.dirname(file_path)
+        while current_dir and current_dir != self.repo_path:
+            # 查找当前目录下的pipeline.yaml文件
+            for filename in os.listdir(current_dir):
+                if filename.lower().endswith(('.yml', '.yaml')) and 'pipeline' in filename.lower():
+                    pipeline_path = os.path.join(current_dir, filename)
+                    # 从pipeline.yaml文件中提取服务名称
+                    from app.data.code_parser import extract_server_name_from_yaml
+                    service_name = extract_server_name_from_yaml(pipeline_path)
+                    if service_name:
+                        return service_name
+                    else:
+                        # 如果无法从yaml中提取服务名，使用目录名
+                        return os.path.basename(current_dir)
+            
+            # 向上一级目录查找
+            parent_dir = os.path.dirname(current_dir)
+            if parent_dir == current_dir:  # 已到根目录
+                break
+            current_dir = parent_dir
+        
+        # 如果没有找到pipeline.yaml，使用路径推断
+        path_parts = relative_path.split(os.sep)
+        if len(path_parts) >= 2:
+            return path_parts[0]
+        
+        # 默认分组
+        return 'common'
+    
+    async def build_knowledge_base(self, force_rebuild: bool = False, max_workers: int = None) -> Dict[str, Any]:
         """构建知识库"""
         logger.info("Starting knowledge base construction...")
         
@@ -82,23 +128,99 @@ class CodeRAGSystem:
             code_files = self.loader.load_repository(self.repo_path)
             logger.info(f"Loaded {len(code_files)} code files")
             
-            # 2. 解析代码
-            logger.info("Parsing code files...")
-            all_nodes = self.parser.parse_files_batch(code_files, show_progress=True, max_workers=max_workers)
+            # 2. 按微服务维度并发流式解析和索引构建
+            logger.info("Starting microservice-based concurrent streaming parsing and indexing...")
+            all_nodes = []
+            all_chunks = []
             
-            logger.info(f"Parsed {len(all_nodes)} code nodes")
+            import asyncio
+            import concurrent.futures
+            from functools import partial
+            from collections import defaultdict
             
-            # 3. 预处理和切分
-            logger.info("Preprocessing and chunking code...")
-            all_chunks = self.preprocessor.chunk_code_nodes(all_nodes, show_progress=True)
+            # 按微服务分组文件
+            def group_files_by_microservice(files):
+                """按微服务分组文件"""
+                microservice_groups = defaultdict(list)
+                
+                for file_info in files:
+                    file_path = file_info['path']
+                    relative_path = file_info['relative_path']
+                    
+                    # 尝试从路径中识别微服务名称
+                    service_name = self._identify_microservice(file_path, relative_path)
+                    microservice_groups[service_name].append(file_info)
+                
+                return dict(microservice_groups)
             
-            logger.info(f"Generated {len(all_chunks)} code chunks")
+            # 分组文件
+            microservice_groups = group_files_by_microservice(code_files)
+            logger.info(f"Identified {len(microservice_groups)} microservices: {list(microservice_groups.keys())}")
             
-            # 4. 构建搜索索引
-            logger.info("Building search indexes...")
-            self.search_engine.build_index(all_chunks)
+            async def process_microservice_async(service_name, service_files):
+                """异步处理单个微服务"""
+                logger.info(f"Processing microservice '{service_name}' with {len(service_files)} files")
+                
+                # 在线程池中执行CPU密集型任务
+                loop = asyncio.get_event_loop()
+                with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
+                    # 解析文件
+                    parse_func = partial(self.parser.parse_files_batch, service_files, False, max_workers)
+                    service_nodes = await loop.run_in_executor(executor, parse_func)
+                    
+                    # 设置微服务名称到每个节点
+                    for node in service_nodes:
+                        node.microservice_name = service_name
+                    
+                    # 预处理和切分
+                    chunk_func = partial(self.preprocessor.chunk_code_nodes, service_nodes, False)
+                    service_chunks = await loop.run_in_executor(executor, chunk_func)
+                    
+                    # 流式插入向量库（在主线程中执行，避免并发冲突）
+                    if service_chunks:
+                        insert_func = partial(self.search_engine.add_chunks_streaming, service_chunks)
+                        await loop.run_in_executor(None, insert_func)
+                
+                logger.info(f"Microservice '{service_name}' completed: {len(service_nodes)} nodes, {len(service_chunks)} chunks")
+                return service_nodes, service_chunks
             
-            # 5. 获取统计信息
+            async def process_all_microservices():
+                """并发处理所有微服务"""
+                tasks = []
+                for service_name, service_files in microservice_groups.items():
+                    task = process_microservice_async(service_name, service_files)
+                    tasks.append(task)
+                
+                # 限制并发数量，避免资源过载
+                max_concurrent = min(6, len(tasks))  # 最多6个并发微服务
+                semaphore = asyncio.Semaphore(max_concurrent)
+                
+                async def limited_task(task):
+                    async with semaphore:
+                        return await task
+                
+                # 执行所有任务
+                results = await asyncio.gather(*[limited_task(task) for task in tasks])
+                
+                # 收集结果
+                for service_nodes, service_chunks in results:
+                    all_nodes.extend(service_nodes)
+                    all_chunks.extend(service_chunks)
+            
+            # 运行异步处理
+            await process_all_microservices()
+            
+            logger.info(f"Microservice-based concurrent processing completed: {len(all_nodes)} nodes, {len(all_chunks)} chunks")
+            
+            # 3. 建立方法调用关系
+            logger.info("Building method call relationships...")
+            self._build_method_relationships(all_nodes)
+            
+            # 4. 构建其他索引（关键词索引等）
+            logger.info("Building additional search indexes...")
+            self.search_engine.finalize_index()
+            
+            # 4. 获取统计信息
             stats = self.search_engine.get_stats()
             
             logger.info("Knowledge base construction completed successfully")
@@ -248,7 +370,7 @@ class CodeRAGSystem:
             logger.error(f"Error comparing code: {str(e)}")
             return f"比较代码时出现错误：{str(e)}"
     
-    def update_from_git(self, force_update: bool = False) -> Dict[str, Any]:
+    async def update_from_git(self, force_update: bool = False) -> Dict[str, Any]:
         """从Git仓库更新知识库
         
         Args:
@@ -284,7 +406,7 @@ class CodeRAGSystem:
             
             # 重建知识库
             logger.info("发现新提交，重建知识库...")
-            build_result = self.build_knowledge_base(force_rebuild=True)
+            build_result = await self.build_knowledge_base(force_rebuild=True)
             
             # 更新提交哈希
             self.last_commit_hash = changes['latest_commit']
@@ -389,8 +511,92 @@ class CodeRAGSystem:
         except Exception as e:
             logger.error(f"Error getting stats: {str(e)}")
             return {'error': str(e)}
+    
+    def initialize_agent(self):
+        """初始化智能代理"""
+        if self.agent_cli is None:
+            try:
+                self.agent_cli = AgentCLI(config, self.search_engine)
+                logger.info("智能代理初始化成功")
+            except Exception as e:
+                logger.error(f"智能代理初始化失败: {e}")
+                raise
+        return self.agent_cli
+    
+    async def locate_problem(self, error_log: str, service_name: str, **kwargs):
+        """使用智能代理定位问题"""
+        if self.agent_cli is None:
+            self.initialize_agent()
+        
+        return await self.agent_cli.locate(
+            error_log=error_log,
+            service_name=service_name,
+            repository_path=str(self.repo_path),
+            **kwargs
+        )
+    
+    def _build_method_relationships(self, all_nodes):
+        """建立方法间的调用关系"""
+        logger.info("Building method call relationships...")
+        
+        # 创建方法名到节点的映射
+        method_map = {}
+        for node in all_nodes:
+            if node.node_type in ['function_definition', 'method_definition', 'async_function_definition']:
+                # 创建唯一标识符：类名.方法名 或 模块名.方法名
+                if node.class_name:
+                    full_name = f"{node.class_name}.{node.name}"
+                else:
+                    full_name = f"{node.module_name}.{node.name}"
+                
+                if full_name not in method_map:
+                    method_map[full_name] = []
+                method_map[full_name].append(node)
+        
+        # 建立调用关系
+        for node in all_nodes:
+            if node.called_methods:
+                for called_method in node.called_methods:
+                    # 尝试匹配被调用的方法
+                    possible_matches = []
+                    
+                    # 1. 精确匹配：同类中的方法
+                    if node.class_name:
+                        exact_match = f"{node.class_name}.{called_method}"
+                        if exact_match in method_map:
+                            possible_matches.extend(method_map[exact_match])
+                    
+                    # 2. 模块级匹配
+                    module_match = f"{node.module_name}.{called_method}"
+                    if module_match in method_map:
+                        possible_matches.extend(method_map[module_match])
+                    
+                    # 3. 全局搜索：在同一微服务中查找
+                    if not possible_matches:
+                        for full_name, target_nodes in method_map.items():
+                            if full_name.endswith(f".{called_method}"):
+                                # 检查是否在同一微服务中
+                                for target_node in target_nodes:
+                                    if target_node.microservice_name == node.microservice_name:
+                                        possible_matches.append(target_node)
+                    
+                    # 建立双向关系
+                    for target_node in possible_matches:
+                        # 当前节点调用目标节点
+                        if target_node.name not in [m.split('.')[-1] for m in node.called_methods]:
+                            continue
+                        
+                        # 目标节点被当前节点调用
+                        caller_id = f"{node.class_name}.{node.name}" if node.class_name else f"{node.module_name}.{node.name}"
+                        if caller_id not in target_node.called_by_methods:
+                            target_node.called_by_methods.append(caller_id)
+        
+        # 统计调用关系
+        total_calls = sum(len(node.called_methods) for node in all_nodes)
+        total_called_by = sum(len(node.called_by_methods) for node in all_nodes)
+        logger.info(f"Method relationship analysis completed: {total_calls} calls identified, {total_called_by} reverse relationships established")
 
-def main():
+async def main():
     """主函数 - 命令行接口"""
     import argparse
     
@@ -426,6 +632,9 @@ def main():
     parser.add_argument('--list-microservices', action='store_true', help='List detected microservices')
     parser.add_argument('--repo-info', action='store_true', help='Show repository information')
     
+    # 添加智能代理参数
+    add_agent_arguments(parser)
+    
     args = parser.parse_args()
     
     # 初始化系统
@@ -443,7 +652,7 @@ def main():
     # 构建知识库
     if args.build:
         print("Building knowledge base...")
-        result = rag_system.build_knowledge_base()
+        result = await rag_system.build_knowledge_base()
         if result['status'] == 'success':
             print(f"Knowledge base built successfully!")
             print(f"Files processed: {result['files_processed']}")
@@ -467,7 +676,7 @@ def main():
             sys.exit(1)
         
         print("Updating from Git repository...")
-        result = rag_system.update_from_git(force=args.force_update)
+        result = await rag_system.update_from_git(force_update=args.force_update)
         if result['status'] == 'success':
             if result['updated']:
                 print(f"Knowledge base updated successfully!")
@@ -580,8 +789,51 @@ def main():
         print(f"Node type distribution: {stats.get('node_type_distribution', {})}")
         print(f"Vector index stats: {stats.get('vector_index_stats', {})}")
     
+    # 智能代理问题定位
+    elif args.locate_problem:
+        if not args.error_log:
+            print("Error: --error-log is required for problem location")
+            sys.exit(1)
+        
+        if not args.service_name:
+            print("Error: --service-name is required for problem location")
+            sys.exit(1)
+        
+        print("Initializing intelligent agent...")
+        agent_cli = rag_system.initialize_agent()
+        
+        print(f"Locating problem for service: {args.service_name}")
+        
+        # 检查是否是文件路径
+        if os.path.isfile(args.error_log):
+            print(f"Reading error log from file: {args.error_log}")
+            import asyncio
+            result = asyncio.run(agent_cli.locate_from_file(
+                error_log_file=args.error_log,
+                service_name=args.service_name,
+                repository_path=str(rag_system.repo_path),
+                max_depth=args.max_depth,
+                strategy=args.strategy,
+                confidence_threshold=args.confidence_threshold
+            ))
+        else:
+            print("Processing error log content...")
+            import asyncio
+            result = asyncio.run(agent_cli.locate(
+                error_log=args.error_log,
+                service_name=args.service_name,
+                repository_path=str(rag_system.repo_path),
+                max_depth=args.max_depth,
+                strategy=args.strategy,
+                confidence_threshold=args.confidence_threshold
+            ))
+        
+        # 打印结果
+        agent_cli.print_result(result)
+    
     else:
         parser.print_help()
 
 if __name__ == "__main__":
-    main()
+    import asyncio
+    asyncio.run(main())

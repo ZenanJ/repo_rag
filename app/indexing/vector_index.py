@@ -10,6 +10,8 @@ from llama_index.embeddings.openai import OpenAIEmbedding
 from llama_index.vector_stores.qdrant import QdrantVectorStore
 from llama_index.vector_stores.chroma import ChromaVectorStore
 
+from app.indexing.custom_embedding import CustomEmbedding
+
 from qdrant_client import QdrantClient
 from qdrant_client.http.models import Distance, VectorParams
 import chromadb
@@ -36,7 +38,34 @@ class CodeVectorIndex:
             embedding_kwargs["api_base"] = config.openai_api_base
             logger.info(f"嵌入模型使用自定义API端点: {config.openai_api_base}")
         
-        self.embedding_model = OpenAIEmbedding(**embedding_kwargs)
+        # 优先使用自定义嵌入类来支持任意模型
+        if config.openai_api_base != "https://api.openai.com/v1":
+            # 使用自定义嵌入类支持任意 API 端点和模型
+            logger.info(f"使用自定义嵌入模型: {config.embedding_model}")
+            self.embedding_model = CustomEmbedding(
+                api_key=config.openai_api_key,
+                api_base=config.openai_api_base,
+                model_name=config.embedding_model,
+                embed_batch_size=50,  # 优化批处理大小
+                max_concurrent=8      # 设置最大并发数
+            )
+        else:
+            # 使用标准 OpenAI 嵌入
+            try:
+                self.embedding_model = OpenAIEmbedding(**embedding_kwargs)
+            except ValueError as e:
+                if "is not a valid OpenAIEmbeddingModelType" in str(e):
+                    # 如果模型类型验证失败，使用自定义嵌入类
+                    logger.warning(f"模型 {config.embedding_model} 不在预定义列表中，使用自定义嵌入类")
+                    self.embedding_model = CustomEmbedding(
+                        api_key=config.openai_api_key,
+                        api_base=config.openai_api_base or "https://api.openai.com/v1",
+                        model_name=config.embedding_model,
+                        embed_batch_size=50,  # 优化批处理大小
+                        max_concurrent=8      # 设置最大并发数
+                    )
+                else:
+                    raise e
         
         # 初始化向量存储
         self.vector_store = self._init_vector_store()
@@ -70,14 +99,24 @@ class CodeVectorIndex:
             collection_names = [col.name for col in collections]
             
             if self.collection_name not in collection_names:
+                # 动态检测嵌入向量维度
+                if hasattr(self.embedding_model, 'get_embedding_dimension'):
+                    embedding_dim = self.embedding_model.get_embedding_dimension()
+                else:
+                    # 根据配置的模型设置默认维度
+                    if "hunyuan" in config.embedding_model.lower():
+                        embedding_dim = 1024  # hunyuan-embedding默认维度
+                    else:
+                        embedding_dim = 1536  # 默认OpenAI维度
+                
                 client.create_collection(
                     collection_name=self.collection_name,
                     vectors_config=VectorParams(
-                        size=1536,  # OpenAI embedding dimension
+                        size=embedding_dim,
                         distance=Distance.COSINE
                     )
                 )
-                logger.info(f"Created Qdrant collection: {self.collection_name}")
+                logger.info(f"Created Qdrant collection: {self.collection_name} with dimension: {embedding_dim}")
             
             return QdrantVectorStore(
                 client=client,
@@ -159,6 +198,33 @@ class CodeVectorIndex:
             self.index.insert(doc)
         
         logger.info(f"Added {len(chunks)} chunks to index")
+    
+    def add_chunks_streaming(self, chunks: List[CodeChunk], batch_size: int = 50):
+        """流式添加代码块，分批处理以提高效率"""
+        if not self.index:
+            logger.info("Index not initialized, creating new index")
+            # 初始化空索引
+            self.index = VectorStoreIndex.from_documents(
+                [],
+                storage_context=self.storage_context,
+                embed_model=self.embedding_model
+            )
+        
+        total_chunks = len(chunks)
+        processed = 0
+        
+        for i in range(0, total_chunks, batch_size):
+            batch = chunks[i:i + batch_size]
+            documents = self._chunks_to_documents(batch)
+            
+            # 批量插入
+            for doc in documents:
+                self.index.insert(doc)
+            
+            processed += len(batch)
+            logger.info(f"Processed {processed}/{total_chunks} chunks ({processed/total_chunks*100:.1f}%)")
+        
+        logger.info(f"Streaming indexing completed: {total_chunks} chunks added")
     
     def load_index(self) -> Optional[VectorStoreIndex]:
         """加载已存在的索引"""
