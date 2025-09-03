@@ -30,73 +30,6 @@ class CodePreprocessor:
         # 移除行尾空白
         content = '\n'.join(line.rstrip() for line in content.split('\n'))
         
-        # 语言特定的清洗
-        if language == 'python':
-            content = self._clean_python_code(content)
-        elif language in ['javascript', 'typescript']:
-            content = self._clean_js_code(content)
-        elif language == 'java':
-            content = self._clean_java_code(content)
-        
-        return content
-    
-    def _clean_python_code(self, content: str) -> str:
-        """Python代码特定清洗"""
-        # 移除单行注释（保留文档字符串）
-        lines = content.split('\n')
-        cleaned_lines = []
-        in_docstring = False
-        
-        for line in lines:
-            stripped = line.strip()
-            
-            # 检测文档字符串
-            if '"""' in stripped or "'''" in stripped:
-                in_docstring = not in_docstring
-                cleaned_lines.append(line)
-            elif in_docstring:
-                cleaned_lines.append(line)
-            elif not stripped.startswith('#'):
-                # 移除行内注释，但保留字符串中的#
-                if '#' in line:
-                    # 简单的字符串检测
-                    in_string = False
-                    quote_char = None
-                    for i, char in enumerate(line):
-                        if char in ['"', "'"] and (i == 0 or line[i-1] != '\\'):
-                            if not in_string:
-                                in_string = True
-                                quote_char = char
-                            elif char == quote_char:
-                                in_string = False
-                        elif char == '#' and not in_string:
-                            line = line[:i].rstrip()
-                            break
-                cleaned_lines.append(line)
-            else:
-                # 跳过纯注释行
-                continue
-        
-        return '\n'.join(cleaned_lines)
-    
-    def _clean_js_code(self, content: str) -> str:
-        """JavaScript/TypeScript代码清洗"""
-        # 移除单行注释
-        content = re.sub(r'//.*$', '', content, flags=re.MULTILINE)
-        
-        # 移除多行注释（保留JSDoc）
-        content = re.sub(r'/\*(?!\*).*?\*/', '', content, flags=re.DOTALL)
-        
-        return content
-    
-    def _clean_java_code(self, content: str) -> str:
-        """Java代码清洗"""
-        # 移除单行注释
-        content = re.sub(r'//.*$', '', content, flags=re.MULTILINE)
-        
-        # 移除多行注释（保留JavaDoc）
-        content = re.sub(r'/\*(?!\*).*?\*/', '', content, flags=re.DOTALL)
-        
         return content
     
     def chunk_code_nodes(self, nodes: List[CodeNode], show_progress: bool = True) -> List[CodeChunk]:
@@ -114,16 +47,17 @@ class CodePreprocessor:
             token_count = len(self.encoding.encode(cleaned_content))
             
             # 优化分块策略：提高token阈值，减少过度切分
-            max_tokens = config.max_tokens_per_chunk * 2  # 增大颗粒度
+            # max_tokens = config.max_tokens_per_chunk * 2  # 增大颗粒度
             
-            if token_count <= max_tokens or node.node_type in ['function_declaration', 'method_declaration', 'class_declaration']:
+            # if token_count <= max_tokens or node.node_type in ['function_declaration', 'method_declaration', 'class_declaration']:
+            if node.node_type in ['function_declaration', 'method_declaration', 'class_declaration']:
                 # 对于函数、方法、类，尽量保持完整性，即使稍微超过token限制
                 chunk = self._create_chunk_from_node(node, cleaned_content, token_count)
                 chunks.append(chunk)
-            else:
-                # 只有非常大的节点才进行切分
-                sub_chunks = self._split_large_node(node, cleaned_content)
-                chunks.extend(sub_chunks)
+            # else:
+            #     # 只有非常大的节点才进行切分
+            #     sub_chunks = self._split_large_node(node, cleaned_content)
+            #     chunks.extend(sub_chunks)
             
             # 更新进度条描述
             if show_progress and hasattr(iterator, 'set_postfix'):
@@ -138,33 +72,38 @@ class CodePreprocessor:
     def _create_chunk_from_node(self, node: CodeNode, content: str, token_count: int) -> CodeChunk:
         """从代码节点创建块"""
         # 构建增强的内容
-        enhanced_content = self._enhance_content(node, content)
+        enhanced_content = content.strip()
+        
+        # 生成完全限定词
+        fully_qualified_name = self._generate_fully_qualified_name(node)
         
         metadata = {
             'file_path': node.file_path,
             'language': node.language,
             'node_type': node.node_type,
-            'node_name': node.name,
+            'node_name': fully_qualified_name,  # 使用完全限定词
+            'original_name': node.name,  # 保留原始名称
             'start_line': node.start_line,
             'end_line': node.end_line,
             'parent_context': node.parent_context,
-            'docstring': node.docstring
+            'docstring': node.docstring,
+            'microservice_name': node.microservice_name,
+            'class_name': node.class_name,
+            'file_imports': node.file_imports,
+            'file_constants': node.file_constants,
+            'file_variables': node.file_variables,
+            'file_package': node.file_package
         }
         
         chunk_id = self._generate_chunk_id(node)
-        
         return CodeChunk(
             content=enhanced_content,
             metadata=metadata,
             chunk_id=chunk_id,
             token_count=token_count
         )
-    
-    def _enhance_content(self, node: CodeNode, content: str) -> str:
-        """返回原始代码内容，不添加重复的元数据信息"""
-        # 直接返回原始代码内容，元数据信息已经存储在metadata中
-        return content.strip()
-    
+
+    # TODO:处理逻辑有问题，切块后丧失方法信息
     def _split_large_node(self, node: CodeNode, content: str) -> List[CodeChunk]:
         """切分大型代码节点"""
         chunks = []
@@ -181,17 +120,25 @@ class CodePreprocessor:
                 chunk_content = '\n'.join(current_chunk_lines)
                 enhanced_content = self._enhance_content(node, chunk_content)
                 
+                # 生成完全限定词
+                fully_qualified_name = self._generate_fully_qualified_name(node)
+                
                 metadata = {
                     'file_path': node.file_path,
                     'language': node.language,
                     'node_type': node.node_type,
-                    'node_name': node.name,
+                    'node_name': fully_qualified_name,  # 使用完全限定词
+                    'original_name': node.name,  # 保留原始名称
                     'start_line': node.start_line,
                     'end_line': node.end_line,
                     'parent_context': node.parent_context,
                     'docstring': node.docstring,
                     'is_partial': True,
-                    'chunk_index': len(chunks)
+                    'chunk_index': len(chunks),
+                    'file_imports': node.file_imports,
+                    'file_constants': node.file_constants,
+                    'file_variables': node.file_variables,
+                    'file_package': node.file_package
                 }
                 
                 chunk_id = f"{self._generate_chunk_id(node)}_part_{len(chunks)}"
@@ -227,7 +174,11 @@ class CodePreprocessor:
                 'parent_context': node.parent_context,
                 'docstring': node.docstring,
                 'is_partial': True,
-                'chunk_index': len(chunks)
+                'chunk_index': len(chunks),
+                'file_imports': node.file_imports,
+                'file_constants': node.file_constants,
+                'file_variables': node.file_variables,
+                'file_package': node.file_package
             }
             
             chunk_id = f"{self._generate_chunk_id(node)}_part_{len(chunks)}"
@@ -242,9 +193,33 @@ class CodePreprocessor:
         
         return chunks
     
+    def _generate_fully_qualified_name(self, node: CodeNode) -> str:
+        """生成方法的完全限定词"""
+        parts = []
+        
+        # 添加服务名
+        if node.microservice_name:
+            parts.append(node.microservice_name)
+        
+        # 添加包名（如果存在）
+        if node.file_package:
+            parts.append(node.file_package)
+
+        # 添加类名（如果存在）
+        if node.class_name:
+            parts.append(node.class_name)
+        
+        # 添加方法/函数名
+        if node.name:
+            parts.append(node.name)
+        
+        return '.'.join(parts) if parts else node.name or 'unknown'
+    
     def _generate_chunk_id(self, node: CodeNode) -> str:
         """生成块ID"""
         import hashlib
         
-        id_string = f"{node.file_path}:{node.node_type}:{node.name}:{node.start_line}"
+        # 使用完全限定词作为ID的一部分
+        fully_qualified_name = self._generate_fully_qualified_name(node)
+        id_string = f"{node.file_path}:{node.node_type}:{fully_qualified_name}:{node.start_line}"
         return hashlib.md5(id_string.encode()).hexdigest()[:16]

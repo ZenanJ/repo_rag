@@ -135,6 +135,12 @@ class CodeRepositoryLoader:
         file_str = str(file_path)
         filename = file_path.name
         
+        # 跳过文件名包含test / mock 的文件
+        if 'test' in filename.lower():
+            return True
+        if 'mock' in filename.lower():
+            return True
+        
         # 检查排除模式（支持通配符）
         for pattern in self.exclude_patterns:
             # 检查完整路径匹配

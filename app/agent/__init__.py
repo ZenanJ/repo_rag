@@ -1,22 +1,20 @@
 """智能代理工作流模块
 
-该模块提供自主代码问题定位功能，包括：
-- 错误日志解析
-- 相似度检索定位
-- 代码语法树分析
-- 递归代码追踪
+本模块提供基于LangChain的智能错误分析工作流功能，包括：
+- 智能错误分析工作流
+- 代码查询工具集成
+- 统一的工作流接口
 """
 
-from .error_parser import ErrorLogParser
-from .similarity_locator import SimilarityLocator
-from .ast_analyzer import ASTAnalyzer
-from .recursive_locator import RecursiveLocator
-from .agent_controller import AgentController
+from .workflow_interface import WorkflowInterface, analyze_error_simple, get_global_workflow_interface
+from .error_analysis_workflow import ErrorAnalysisWorkflow, ErrorAnalysisWorkflowFactory
+from .langchain_tools import LANGCHAIN_TOOLS
 
 __all__ = [
-    'ErrorLogParser',
-    'SimilarityLocator', 
-    'ASTAnalyzer',
-    'RecursiveLocator',
-    'AgentController'
+    'WorkflowInterface',
+    'ErrorAnalysisWorkflow',
+    'ErrorAnalysisWorkflowFactory',
+    'analyze_error_simple',
+    'get_global_workflow_interface',
+    'LANGCHAIN_TOOLS'
 ]

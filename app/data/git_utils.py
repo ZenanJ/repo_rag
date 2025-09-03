@@ -137,8 +137,10 @@ class GitRepositoryManager:
                 service_info = self._analyze_pipeline_file(pipeline_file, repo_path)
                 if service_info:
                     service_name = service_info['name']
+                    if service_name is None:
+                        continue
                     microservices[service_name] = service_info
-                    logger.info(f"发现微服务: {service_name} at {service_info['path']}")
+                    # logger.info(f"发现微服务: {service_name} at {service_info['path']}")
             except Exception as e:
                 logger.warning(f"分析pipeline文件失败 {pipeline_file}: {e}")
         
@@ -157,9 +159,7 @@ class GitRepositoryManager:
             # 提取微服务信息
             service_name = pipeline_data.get('server') or pipeline_data.get('name')
             if not service_name:
-                # 如果没有明确的服务名，使用目录名
-                service_dir = Path(pipeline_file).parent
-                service_name = service_dir.name
+                return None
             
             # 计算相对路径
             rel_path = os.path.relpath(os.path.dirname(pipeline_file), repo_path)

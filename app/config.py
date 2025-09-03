@@ -1,5 +1,10 @@
 # Configuration settings
 import os
+from dotenv import load_dotenv
+# 指定.env文件路径
+env_path = os.path.join(os.path.dirname(__file__), '..', '.env')
+load_dotenv(dotenv_path=env_path)
+
 from typing import List, Dict, Any
 from dataclasses import dataclass
 
@@ -16,10 +21,19 @@ class RAGConfig:
     openai_max_retries: int = int(os.getenv("OPENAI_MAX_RETRIES", "3"))  # 最大重试次数
     
     # 向量数据库配置
-    vector_db_type: str = "qdrant"  # qdrant, chroma, faiss
+    vector_db_type: str = "postgresql"  # qdrant, chroma, faiss, postgresql
     qdrant_host: str = "localhost"
     qdrant_port: int = 6333
     chroma_persist_directory: str = "./chroma_db"
+    
+    # PostgreSQL数据库配置
+    postgresql_host: str = os.getenv("POSTGRESQL_HOST", "localhost")
+    postgresql_port: int = int(os.getenv("POSTGRESQL_PORT", "5432"))
+    postgresql_database: str = os.getenv("POSTGRESQL_DATABASE", "code_search")
+    postgresql_username: str = os.getenv("POSTGRESQL_USERNAME", "postgres")
+    postgresql_password: str = os.getenv("POSTGRESQL_PASSWORD", "")
+    postgresql_schema: str = os.getenv("POSTGRESQL_SCHEMA", "public")
+    postgresql_sslmode: str = os.getenv("POSTGRESQL_SSLMODE", "disable")  # disable, allow, prefer, require
     
     # 代码解析配置
     supported_languages: List[str] = None
@@ -27,7 +41,7 @@ class RAGConfig:
     exclude_patterns: List[str] = None
     
     # 代码块切分配置
-    chunk_size: int = 1000
+    chunk_size: int = 2048
     chunk_overlap: int = 200
     max_tokens_per_chunk: int = 8000
     
